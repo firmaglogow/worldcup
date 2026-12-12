@@ -149,6 +149,56 @@
         return { an, kn, hip, sh, el, wr, nose, eq: [{ t: 'bench', a: [40, sh[1] + 24], b: [sh[0] + 6, 0] }, { t: 'bar', a: bar, r: 46 }] };
       }
     },
+    bench: {
+      W: 640, H: 900, dy: -300,
+      tempo: { first: 2.6, hold: 0.2, second: 1.2, rest: 0.8 },
+      cues: ['Łopatki ściągnięte i wciśnięte w ławkę, stopy mocno na podłodze.', 'Opuszczaj sztangę 2 s do dolnej części klatki.', 'Na dole przedramiona pionowo, łokcie około 45° od tułowia.', 'Wyciskaj do pełnego wyprostu, bez odrywania bioder.'],
+      pose(p) {
+        const sh = [210, FLOOR - 172], hip = [sh[0] + L.b, sh[1] + 6];
+        const an = [hip[0] + 150, FLOOR - 26], kn = ik(hip, an, L.t, L.s, -1);
+        const lowEl = add(sh, 100, L.u), low = [lowEl[0], lowEl[1] - L.f];
+        const wr = mixP([sh[0] + 10, sh[1] - (L.u + L.f) * 0.992], low, p);
+        const el = ik(sh, wr, L.u, L.f, 1);
+        const nose = [sh[0] - L.n * 0.8, sh[1] - L.n * 0.4];
+        return { an, kn, hip, sh, el, wr, nose, eq: [{ t: 'bench', a: [100, sh[1] + 24], b: [hip[0] + 30, 0] }, { t: 'bar', a: [wr[0], wr[1] - 6], r: 46 }] };
+      }
+    },
+    lunge: {
+      W: 720,
+      tempo: { first: 2.6, hold: 0.2, second: 1.2, rest: 0.8 },
+      cues: ['Długi krok: na dole oba kolana zgięte około 90°.', 'Tułów pionowo, ciężar na pięcie nogi z przodu.', 'Schodź 2 s prosto w dół, kolano z tyłu tuż nad podłogą.', 'Wypchnij się nogą z przodu do wyprostu.'],
+      pose(p) {
+        const an = [340, FLOOR - 26], anR = [130, FLOOR - 44];
+        const hip = [222, mix(FLOOR - 322, FLOOR - 176, p)];
+        const kn = ik(hip, an, L.t, L.s, -1), knR = ik(hip, anR, L.t, L.s, -1);
+        const sh = add(hip, 4, L.b), el = add(sh, 180, L.u), wr = add(el, 178, L.f);
+        return { an, kn, hip, sh, el, wr, nose: headOf(sh, 4), R: { kn: knR, an: anR, he: [anR[0] - 16, anR[1] - 22], ft: [anR[0] + 30, FLOOR - 4] }, eq: [{ t: 'db', a: [wr[0], wr[1] + 14] }] };
+      }
+    },
+    bulgarian: {
+      W: 720,
+      tempo: { first: 2.6, hold: 0.2, second: 1.2, rest: 0.8 },
+      cues: ['Tylna stopa na ławce, noga z przodu daleko przed nią.', 'Schodź 2 s, aż udo nogi z przodu będzie poziomo.', 'Kolano idzie nad stopą, pięta zostaje na podłodze.', 'Tułów lekko do przodu, biodra prosto.'],
+      pose(p) {
+        const an = [350, FLOOR - 26], anR = [108, FLOOR - 170];
+        const hip = [236, mix(FLOOR - 320, FLOOR - 180, p)];
+        const kn = ik(hip, an, L.t, L.s, -1), knR = ik(hip, anR, L.t, L.s, -1);
+        const lean = 8 + 14 * p, sh = add(hip, lean, L.b), el = add(sh, 180, L.u), wr = add(el, 178, L.f);
+        return { an, kn, hip, sh, el, wr, nose: headOf(sh, lean), R: { kn: knR, an: anR, he: [anR[0] + 6, anR[1] - 20], ft: [anR[0] - 40, anR[1] + 14] }, eq: [{ t: 'bench', a: [20, FLOOR - 150], b: [150, 0] }, { t: 'db', a: [wr[0], wr[1] + 14] }] };
+      }
+    },
+    pulldown: {
+      W: 720,
+      tempo: { first: 1.2, hold: 0.4, second: 2.8, rest: 0.6 },
+      cues: ['Usiądź stabilnie, uda pod wałkami, tułów lekko odchylony.', 'Najpierw ściągnij łopatki w dół, potem ciągnij łokcie do boków.', 'Drążek do górnej części klatki, bez bujania.', 'Puszczaj 2 s do pełnego wyprostu rąk.'],
+      pose(p) {
+        const hip = [230, FLOOR - 26 - L.s], kn = [hip[0] + L.t, hip[1] + 2], an = [kn[0] + 8, FLOOR - 26];
+        const sh = add(hip, -8, L.b), q = ease(p);
+        const wr = [sh[0] + mix(26, 52, q), sh[1] - mix(200, 8, q)];
+        const el = ik(sh, wr, L.u, L.f, 1);
+        return { an, kn, hip, sh, el, wr, nose: headOf(sh, -8), eq: [{ t: 'stool', hip, kn }, { t: 'cable', a: wr }] };
+      }
+    },
     row: {
       tempo: { first: 1.2, hold: 0.4, second: 2.8, rest: 0.6 },
       cues: ['Pochyl tułów około 45°, plecy proste, kolana lekko ugięte.', 'Ciągnij łokieć do tyłu, sztanga do dolnych żeber.', 'Tułów stoi w miejscu, bez szarpania.', 'Opuszczaj 2 s do pełnego wyprostu ręki.'],
@@ -184,6 +234,7 @@
       if (dy) {
         const mv = q => [q[0], q[1] + dy];
         for (const kk of ['an', 'kn', 'hip', 'sh', 'el', 'wr', 'nose', 'he', 'ft']) if (j[kk]) j[kk] = mv(j[kk]);
+        if (j.R) for (const kk in j.R) j.R[kk] = mv(j.R[kk]);
         j.eq = (j.eq || []).map(e => { const o = Object.assign({}, e); for (const kk in o) if (Array.isArray(o[kk])) o[kk] = mv(o[kk]); return o; });
       }
       (j.eq || []).forEach(e => { e.floor = FLOOR + dy; });
@@ -195,7 +246,8 @@
       const S = SIDE;
       [['sh', j.sh], ['el', j.el], ['wr', j.wr], ['hip', j.hip], ['kn', j.kn], ['an', j.an], ['he', ft.he], ['ft', ft.ft]].forEach(([k, q]) => {
         set(S.L[k], q, 0.97);
-        set(S.R[k], [q[0] - 5, q[1] - 2], 0.45);
+        const qr = j.R && j.R[k] ? j.R[k] : (k === 'he' || k === 'ft') && j.R ? null : [q[0] - 5, q[1] - 2];
+        set(S.R[k], qr || [q[0] - 5, q[1] - 2], j.R && j.R[k] ? 0.9 : 0.45);
       });
       for (let k = 17; k <= 22; k++) set(k, j.wr, 0.7);
       frames.push({ t: i * DT, lm: pts });
@@ -209,7 +261,17 @@
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     items.forEach(e => {
-      if (e.t === 'bench') {
+      if (e.t === 'stool') {
+        ctx.strokeStyle = 'rgba(70,76,88,.95)'; ctx.lineWidth = 24 * k;
+        ctx.beginPath(); ctx.moveTo((e.hip[0] - 34) * k, (e.hip[1] + 26) * k); ctx.lineTo((e.kn[0] - 30) * k, (e.kn[1] + 26) * k); ctx.stroke();
+        ctx.lineWidth = 8 * k; ctx.strokeStyle = 'rgba(90,96,108,.9)';
+        ctx.beginPath(); ctx.moveTo((e.hip[0] + 30) * k, (e.hip[1] + 36) * k); ctx.lineTo((e.hip[0] + 30) * k, e.floor * k); ctx.stroke();
+        ctx.fillStyle = 'rgba(70,76,88,.95)'; ctx.beginPath(); ctx.arc((e.kn[0] - 26) * k, (e.kn[1] - 30) * k, 15 * k, 0, 7); ctx.fill();
+      } else if (e.t === 'cable') {
+        ctx.strokeStyle = 'rgba(160,168,182,.8)'; ctx.lineWidth = 3 * k;
+        ctx.beginPath(); ctx.moveTo(e.a[0] * k, e.a[1] * k); ctx.lineTo(e.a[0] * k, 0); ctx.stroke();
+        ctx.fillStyle = 'rgba(160,168,182,.95)'; ctx.beginPath(); ctx.arc(e.a[0] * k, e.a[1] * k, 11 * k, 0, 7); ctx.fill();
+      } else if (e.t === 'bench') {
         ctx.fillStyle = 'rgba(70,76,88,.95)';
         ctx.fillRect(e.a[0] * k, e.a[1] * k, (e.b[0] - e.a[0]) * k, 22 * k);
         ctx.fillStyle = 'rgba(52,57,66,.95)';

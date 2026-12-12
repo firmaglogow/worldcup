@@ -28,7 +28,7 @@
   }
 
   // Ćwiczenia: sygnał do liczenia powtórzeń, kierunek "wysiłku", punkt do prędkości, kryteria
-  const tempo = (min, tip) => R => ({ label: 'Tempo opuszczania', val: f1(R.ecc) + ' s', ok: R.ecc >= min, pen: 10, tip });
+  const tempo = (min, tip, label) => R => ({ label: label || 'Tempo opuszczania', val: f1(R.ecc) + ' s', ok: R.ecc >= min, pen: 10, tip });
   const EX = {
     squat: {
       name: 'Przysiad', view: 'Nagraj z boku.', zones: [[0,100],[160,180]], feat: 'knee', dir: -1, track: 'hipY', conc: false,
@@ -114,6 +114,46 @@
         tempo(1.0, 'Opuszczaj biodra wolniej: około 2 s.')
       ]
     },
+    bench: {
+      name: 'Wyciskanie leżąc', view: 'Nagraj z boku, na wysokości ławki.', zones: [[0,95],[155,180]], feat: 'elb', dir: -1, track: 'wrY', conc: false,
+      ph: ['w dół', 'na dole', 'w górę'], key: ['sh', 'el', 'wr'], keyName: 'Kąt w łokciu', unit: '°', minAmp: 30, travelName: 'Ruch sztangi',
+      checks: [
+        R => ({ label: 'Głębokość', val: r0(R.min('elb')) + '° w łokciu', ok: R.min('elb') <= 95, pen: 25, tip: 'Opuszczaj sztangę do klatki: łokcie co najmniej do 90°.' }),
+        R => ({ label: 'Wyprost na górze', val: r0(R.restMax('elb')) + '°', ok: R.restMax('elb') >= 155, pen: 10, tip: 'Na górze wyprostuj ręce do końca.' }),
+        R => { const d = Math.abs(R.at('wrX', R.ip) - R.at('elX', R.ip)); return { label: 'Nadgarstek nad łokciem', val: f1(d) + ' cm', ok: d <= 8, pen: 10, tip: 'Na dole przedramię ma stać pionowo: nadgarstek dokładnie nad łokciem.' }; },
+        tempo(1.0, 'Opuszczaj sztangę wolniej: około 2 s.')
+      ]
+    },
+    lunge: {
+      name: 'Wykroki', view: 'Nagraj z boku.', frontLeg: true, zones: [[0,100],[150,180]], feat: 'knee', dir: -1, track: 'hipY', conc: false,
+      ph: ['w dół', 'na dole', 'w górę'], key: ['hip', 'kn', 'an'], keyName: 'Kąt w kolanie (noga z przodu)', unit: '°', minAmp: 30, travelName: 'Ruch bioder',
+      checks: [
+        R => ({ label: 'Głębokość', val: r0(R.min('knee')) + '° w kolanie', ok: R.min('knee') <= 100, pen: 25, tip: 'Schodź niżej: kolano nogi z przodu do około 90°.' }),
+        R => ({ label: 'Wyprost na górze', val: r0(R.restMax('knee')) + '°', ok: R.restMax('knee') >= 150, pen: 10, tip: 'Na górze wyprostuj nogę z przodu prawie do końca.' }),
+        R => ({ label: 'Tułów pionowo', val: r0(R.max('lean')) + '° od pionu', ok: R.max('lean') <= 30, pen: 15, tip: 'Trzymaj tułów pionowo, nie kładź się nad kolanem.' }),
+        tempo(1.0, 'Schodź wolniej: około 1,5–2 s w dół.')
+      ]
+    },
+    bulgarian: {
+      name: 'Przysiad bułgarski', view: 'Nagraj z boku, z ławką w kadrze.', frontLeg: true, zones: [[0,100],[150,180]], feat: 'knee', dir: -1, track: 'hipY', conc: false,
+      ph: ['w dół', 'na dole', 'w górę'], key: ['hip', 'kn', 'an'], keyName: 'Kąt w kolanie (noga z przodu)', unit: '°', minAmp: 30, travelName: 'Ruch bioder',
+      checks: [
+        R => ({ label: 'Głębokość', val: r0(R.min('knee')) + '° w kolanie', ok: R.min('knee') <= 100, pen: 25, tip: 'Schodź niżej: udo nogi z przodu do poziomu.' }),
+        R => ({ label: 'Wyprost na górze', val: r0(R.restMax('knee')) + '°', ok: R.restMax('knee') >= 150, pen: 10, tip: 'Na górze wyprostuj nogę z przodu prawie do końca.' }),
+        R => ({ label: 'Pochylenie tułowia', val: r0(R.max('lean')) + '° od pionu', ok: R.max('lean') <= 40, pen: 15, tip: 'Mniej pochylaj tułów: klatka do przodu, nie w dół.' }),
+        tempo(1.0, 'Schodź wolniej: około 2 s w dół.')
+      ]
+    },
+    pulldown: {
+      name: 'Ściąganie drążka', view: 'Nagraj z boku lub z tyłu.', zones: [[150,180]], feat: 'wrRel', dir: -1, track: 'wrY', conc: true,
+      ph: ['w dół', 'na dole', 'w górę'], key: ['sh', 'el', 'wr'], keyName: 'Kąt w łokciu', unit: ' cm', minAmp: 20, travelName: 'Ruch drążka',
+      checks: [
+        R => ({ label: 'Pełne rozciągnięcie na górze', val: r0(R.restMax('elb')) + '° w łokciu', ok: R.restMax('elb') >= 150, pen: 15, tip: 'Na górze wyprostuj ręce do pełnego rozciągnięcia.' }),
+        R => { const d = R.at('wrRel', R.ip); return { label: 'Drążek do klatki', val: r0(d) + ' cm nad barkiem', ok: d <= 8, pen: 20, tip: 'Ściągaj niżej: drążek do górnej części klatki.' }; },
+        R => ({ label: 'Bez bujania tułowiem', val: r0(R.range('lean')) + '°', ok: R.range('lean') <= 20, pen: 15, tip: 'Nie bujaj tułowiem: lekko odchylony i nieruchomy.' }),
+        tempo(1.2, 'Puszczaj drążek w górę wolniej: około 2 s.', 'Tempo powrotu')
+      ]
+    },
     row: {
       plumb: true, name: 'Wiosłowanie', view: 'Nagraj z boku.', zones: [[0,95],[145,180]], feat: 'elb', dir: -1, track: 'wrY', conc: true,
       ph: ['w górę', 'na górze', 'w dół'], key: ['sh', 'el', 'wr'], keyName: 'Kąt w łokciu', unit: '°', minAmp: 30, travelName: 'Ruch ciężaru',
@@ -175,7 +215,7 @@
       sho: ang(hip, sh, P('el')), body: fromUp(P('an'), sh),
       shY: -sh[1] * c, hipY: -hip[1] * c, anY: -P('an')[1] * c, wrY: -P('wr')[1] * c, noseY: -f[0][1] * c,
       wrRel: (sh[1] - P('wr')[1]) * c,
-      shX: sh[0] * c, hipX: hip[0] * c, wrX: P('wr')[0] * c, anX: P('an')[0] * c, ftX: ((P('an')[0] + P('ft')[0]) / 2) * c,
+      shX: sh[0] * c, hipX: hip[0] * c, wrX: P('wr')[0] * c, elX: P('el')[0] * c, anX: P('an')[0] * c, ftX: ((P('an')[0] + P('ft')[0]) / 2) * c,
       hipMX: ((f[23][0] + f[24][0]) / 2) * c
     };
   }
@@ -203,7 +243,14 @@
   function analyze(frames, opt) {
     const ex = EX[opt.ex], dt = opt.dt;
     const lm = prep(frames, dt);
-    const side = pickSide(lm), S = SIDE[side];
+    let side = pickSide(lm);
+    if (ex.frontLeg) {
+      let deep = 0; lm.forEach((f, i) => { if (f[23][1] + f[24][1] > lm[deep][23][1] + lm[deep][24][1]) deep = i; });
+      const shin = S => fromUp(lm[deep][S.an], lm[deep][S.kn]);
+      const vis = S => pct(frames.filter(f => f.lm).map(f => Math.min(f.lm[S.kn][2], f.lm[S.an][2])), 50);
+      if (vis(SIDE.L) >= 0.3 && vis(SIDE.R) >= 0.3) side = shin(SIDE.L) <= shin(SIDE.R) ? 'L' : 'R';
+    }
+    const S = SIDE[side];
     const cal = calib(lm, S, opt.height);
     const F = lm.map(f => features(f, S, cal.cmPerPx));
     const n = F.length;
@@ -272,9 +319,22 @@
       const c = (cv(reps.map(r => r.travel)) + cv(reps.map(r => r.conc + r.ecc + r.pause))) / 2;
       consistency = Math.max(0, Math.min(100, Math.round(100 - 200 * c)));
     }
+    let sym = null;
+    const shW = pct(lm.map(f => Math.abs(f[11][0] - f[12][0])), 50);
+    if (reps.length && shW > 0.15 * cal.bodyPx && visOf(frames, [11, 12, 23, 24]) >= 0.6) {
+      const tilt = (f, a, b) => deg(Math.atan2(f[a][1] - f[b][1], Math.abs(f[a][0] - f[b][0]) || 1));
+      const A = (f, S2, k) => (k === 'elb' ? ang(f[S2.sh], f[S2.el], f[S2.wr]) : ang(f[S2.hip], f[S2.kn], f[S2.an]));
+      const mean = fn => reps.reduce((a, r) => a + fn(lm[r.ip]), 0) / reps.length;
+      const legsOk = visOf(frames, [25, 26, 27, 28]) >= 0.6;
+      sym = {
+        shTilt: mean(f => tilt(f, 11, 12)), hipTilt: mean(f => tilt(f, 23, 24)),
+        elbDiff: mean(f => A(f, SIDE.L, 'elb') - A(f, SIDE.R, 'elb')),
+        kneeDiff: legsOk ? mean(f => A(f, SIDE.L, 'knee') - A(f, SIDE.R, 'knee')) : null
+      };
+    }
     const keyVis = visOf(frames, ex.key.map(k => S[k]));
     const warn = keyVis < 0.5 ? 'Kluczowe stawy są słabo widoczne na nagraniu, więc wyniki mogą być niedokładne. Nagraj tak, żeby całe ciało było w kadrze.' : '';
-    return { ex: opt.ex, side, cal, warn, F, lm, sig, vel, u, reps, score, tips, fatigue, consistency, dt, n, amp };
+    return { ex: opt.ex, side, cal, warn, F, lm, sig, vel, u, reps, score, tips, fatigue, consistency, sym, dt, n, amp };
   }
 
   // mediana widoczności wskazanych punktów w klatkach, gdzie wykryto sylwetkę
@@ -294,11 +354,16 @@
     const handsUp = F.filter(f => f.wrY > f.noseY).length / F.length;
     const legVis = visOf(frames, [S.kn, S.an]);
     const legs = legVis >= 0.6;
+    const kneeMed = pct(col('knee'), 50);
+    const stance = pct(lm.map(f => Math.abs(f[27][0] - f[28][0]) * cal.cmPerPx), 50), elev = pct(lm.map(f => Math.abs(f[27][1] - f[28][1]) * cal.cmPerPx), 50);
+    if (lean > 60 && r.elb >= 40 && r.shY < 8 && r.hip < 30) return { ex: 'bench', why: 'leżysz, barki w miejscu, pracują łokcie' };
     if (legs && body > 55 && r.elb >= 25 && r.shY >= 8) return { ex: 'pushup', why: 'ciało w poziomie, pracują łokcie' };
     if (handsUp > 0.5 && r.shY >= 10 && r.wrY < r.shY * 0.6) return { ex: 'pullup', why: 'dłonie nad głową w miejscu, ruszają się barki' };
+    if (legs && lean < 35 && r.wrRel >= 25 && pct(col('wrRel'), 95) > 15 && r.shY < 10 && kneeMed < 140 && r.knee < 35) return { ex: 'pulldown', why: 'siedzisz, dłonie ściągają z góry do klatki' };
     if (r.wrRel >= 25 && pct(col('wrRel'), 95) > 15 && r.knee < 35) return { ex: 'press', why: 'dłonie wędrują od barków nad głowę' };
     if (legs && r.knee >= 40 && rng('hipY') < 8 && r.hip < 30) return { ex: 'legext', why: 'biodra w miejscu, pracują same kolana' };
     if (legs && r.hip >= 35 && r.shY < 12 && rng('hipY') >= 12 && body > 50) return { ex: 'hipthrust', why: 'barki oparte w miejscu, unoszą się biodra' };
+    if (legs && visOf(frames, [25, 26, 27, 28]) >= 0.5 && stance >= 35 && (r.knee >= 35 || rng('hipY') >= 15)) return elev >= 15 ? { ex: 'bulgarian', why: 'nogi w wykroku, tylna stopa na podwyższeniu' } : { ex: 'lunge', why: 'nogi w wykroku, biodra idą w dół' };
     if (legs && r.knee >= 45 && r.knee >= 0.75 * r.hip) return { ex: 'squat', why: 'mocno zginają się kolana i biodra' };
     if (legs && r.hip >= 35) return { ex: 'deadlift', why: 'zgięcie głównie w biodrach' };
     if (r.elb >= 40) return lean > 30 ? { ex: 'row', why: 'tułów pochylony, pracuje łokieć' } : { ex: 'curl', why: 'tułów prosto, pracuje łokieć' };
