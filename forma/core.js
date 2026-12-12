@@ -28,6 +28,11 @@
   }
 
   // Ćwiczenia: sygnał do liczenia powtórzeń, kierunek "wysiłku", punkt do prędkości, kryteria
+  const heels = R => {
+    if (R.avg('footVis') < 0.5) return { label: 'Pięty na ziemi', val: 'nie widać stóp', ok: true, pen: 0, na: true, tip: '' };
+    const up = R.maxOf(i => R.at('heelY', i)) - Math.max(R.at('heelY', R.i0), R.at('heelY', R.i1));
+    return { label: 'Pięty na ziemi', val: f1(Math.max(0, up)) + ' cm', ok: up <= 3, pen: 10, tip: 'Nie odrywaj pięt: ciężar na środku stopy i pięcie.' };
+  };
   const tempo = (min, tip, label) => R => ({ label: label || 'Tempo opuszczania', val: f1(R.ecc) + ' s', ok: R.ecc >= min, pen: 10, tip });
   const EX = {
     squat: {
@@ -37,6 +42,7 @@
         R => ({ label: 'Głębokość', val: r0(R.min('knee')) + '° w kolanie', ok: R.min('knee') <= 100, pen: 25, tip: 'Zejdź niżej: biodro co najmniej do wysokości kolana (kąt w kolanie do 100°).' }),
         R => ({ label: 'Wyprost na górze', val: r0(R.restMax('knee')) + '°', ok: R.restMax('knee') >= 160, pen: 10, tip: 'Na górze wyprostuj kolana do końca.' }),
         R => ({ label: 'Pochylenie tułowia', val: r0(R.max('lean')) + '° od pionu', ok: R.max('lean') <= 50, pen: 15, tip: 'Trzymaj klatkę wyżej: tułów pochyla się o ponad 50°.' }),
+        heels,
         tempo(1.0, 'Schodź wolniej: około 1,5–2 s w dół.')
       ]
     },
@@ -131,6 +137,7 @@
         R => ({ label: 'Głębokość', val: r0(R.min('knee')) + '° w kolanie', ok: R.min('knee') <= 100, pen: 25, tip: 'Schodź niżej: kolano nogi z przodu do około 90°.' }),
         R => ({ label: 'Wyprost na górze', val: r0(R.restMax('knee')) + '°', ok: R.restMax('knee') >= 150, pen: 10, tip: 'Na górze wyprostuj nogę z przodu prawie do końca.' }),
         R => ({ label: 'Tułów pionowo', val: r0(R.max('lean')) + '° od pionu', ok: R.max('lean') <= 30, pen: 15, tip: 'Trzymaj tułów pionowo, nie kładź się nad kolanem.' }),
+        heels,
         tempo(1.0, 'Schodź wolniej: około 1,5–2 s w dół.')
       ]
     },
@@ -141,6 +148,7 @@
         R => ({ label: 'Głębokość', val: r0(R.min('knee')) + '° w kolanie', ok: R.min('knee') <= 100, pen: 25, tip: 'Schodź niżej: udo nogi z przodu do poziomu.' }),
         R => ({ label: 'Wyprost na górze', val: r0(R.restMax('knee')) + '°', ok: R.restMax('knee') >= 150, pen: 10, tip: 'Na górze wyprostuj nogę z przodu prawie do końca.' }),
         R => ({ label: 'Pochylenie tułowia', val: r0(R.max('lean')) + '° od pionu', ok: R.max('lean') <= 40, pen: 15, tip: 'Mniej pochylaj tułów: klatka do przodu, nie w dół.' }),
+        heels,
         tempo(1.0, 'Schodź wolniej: około 2 s w dół.')
       ]
     },
@@ -200,10 +208,11 @@
   }
 
   // 2. Skala: udo + podudzie + tułów ≈ 77,9% wzrostu (proporcje antropometryczne)
-  function calib(lm, S, heightCm) {
+  function calib(lm, S, heightCm, cmPerPx) {
     const seg = (a, b) => lm.map(f => Math.hypot(f[S[a]][0] - f[S[b]][0], f[S[a]][1] - f[S[b]][1]));
     const px = pct(seg('hip', 'kn'), 90) + pct(seg('kn', 'an'), 90) + pct(seg('sh', 'hip'), 90);
-    return { cmPerPx: (heightCm * 0.779) / px, bodyPx: px / 0.779 };
+    if (cmPerPx > 0) return { cmPerPx, bodyPx: px / 0.779, src: 'ref', heightEq: cmPerPx * px / 0.779 };
+    return { cmPerPx: (heightCm * 0.779) / px, bodyPx: px / 0.779, src: 'height' };
   }
 
   function features(f, S, c) {
@@ -216,7 +225,9 @@
       shY: -sh[1] * c, hipY: -hip[1] * c, anY: -P('an')[1] * c, wrY: -P('wr')[1] * c, noseY: -f[0][1] * c,
       wrRel: (sh[1] - P('wr')[1]) * c,
       shX: sh[0] * c, hipX: hip[0] * c, wrX: P('wr')[0] * c, elX: P('el')[0] * c, anX: P('an')[0] * c, ftX: ((P('an')[0] + P('ft')[0]) / 2) * c,
-      hipMX: ((f[23][0] + f[24][0]) / 2) * c
+      hipMX: ((f[23][0] + f[24][0]) / 2) * c,
+      heelY: -P('he')[1] * c, footVis: Math.min(P('he')[2], P('ft')[2]),
+      kneeOver: (P('kn')[0] - P('ft')[0]) * Math.sign(P('ft')[0] - P('he')[0] || 1) * c
     };
   }
 
@@ -251,7 +262,7 @@
       if (vis(SIDE.L) >= 0.3 && vis(SIDE.R) >= 0.3) side = shin(SIDE.L) <= shin(SIDE.R) ? 'L' : 'R';
     }
     const S = SIDE[side];
-    const cal = calib(lm, S, opt.height);
+    const cal = calib(lm, S, opt.height, opt.cmPerPx);
     const F = lm.map(f => features(f, S, cal.cmPerPx));
     const n = F.length;
     const col = k => F.map(f => f[k]);
@@ -281,7 +292,7 @@
       const R = {
         i0: r.i0, ip: r.ip, i1: r.i1, ecc, conc, pause,
         at: (k, i) => F[i][k],
-        min: k => Math.min(...rng(k)), max: k => Math.max(...rng(k)),
+        min: k => Math.min(...rng(k)), max: k => Math.max(...rng(k)), avg: k => { const v = rng(k); return v.reduce((a, b) => a + b, 0) / v.length; },
         range: k => { const s = rng(k); return Math.max(...s) - Math.min(...s); },
         restMax: k => Math.max(...rng(k, r.i0, tA), ...rng(k, tD, r.i1)),
         restMin: k => Math.min(...rng(k, r.i0, tA), ...rng(k, tD, r.i1)),
@@ -332,9 +343,35 @@
         kneeDiff: legsOk ? mean(f => A(f, SIDE.L, 'knee') - A(f, SIDE.R, 'knee')) : null
       };
     }
+    const legEx = ex.key[1] === 'kn';
+    if (sym && legEx && visOf(frames, [23, 24, 25, 26, 27, 28]) >= 0.6) {
+      // kolano względem linii biodro–kostka, dodatnio = do środka
+      const kin = (f, S2) => {
+        const h = f[S2.hip], a = f[S2.an], k = f[S2.kn], mid = (f[23][0] + f[24][0]) / 2;
+        const u = (k[1] - h[1]) / ((a[1] - h[1]) || 1), xl = h[0] + (a[0] - h[0]) * u;
+        return (k[0] - xl) * Math.sign(mid - xl || 1) * cal.cmPerPx;
+      };
+      const mean = fn => reps.reduce((a, r) => a + fn(lm[r.ip]), 0) / reps.length;
+      sym.kneeInL = mean(f => kin(f, SIDE.L)); sym.kneeInR = mean(f => kin(f, SIDE.R));
+    }
+    let d3 = null;
+    const wi = frames.map((f, i) => (f.w ? i : -1)).filter(i => i >= 0);
+    if (reps.length && wi.length >= frames.length * 0.5) {
+      const W = i => { let b = wi[0]; for (const j of wi) if (Math.abs(j - i) < Math.abs(b - i)) b = j; return frames[b].w; };
+      const a3 = (a, b, c) => { const u = [0, 1, 2].map(q => a[q] - b[q]), v = [0, 1, 2].map(q => c[q] - b[q]); const d = Math.hypot(...u) * Math.hypot(...v); return d ? deg(Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / d)))) : NaN; };
+      const views = wi.map(i => { const w = frames[i].w; return deg(Math.atan2(Math.abs(w[11][2] - w[12][2]), Math.abs(w[11][0] - w[12][0]))); });
+      const kj = ex.key.map(k => S[k]), kf = { kn: 'knee', hip: 'hip', el: 'elb' }[ex.key[1]];
+      const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+      d3 = {
+        view: pct(views, 50),
+        k2: avg(reps.map(r => F[r.ip][kf])),
+        k3: avg(reps.map(r => { const w = W(r.ip); return a3(w[kj[0]], w[kj[1]], w[kj[2]]); })),
+        kneeRatio: opt.ex === 'squat' ? avg(reps.map(r => { const w = W(r.ip), hz = (p, q) => Math.hypot(w[p][0] - w[q][0], w[p][2] - w[q][2]); return hz(25, 26) / (hz(27, 28) || 1); })) : null
+      };
+    }
     const keyVis = visOf(frames, ex.key.map(k => S[k]));
     const warn = keyVis < 0.5 ? 'Kluczowe stawy są słabo widoczne na nagraniu, więc wyniki mogą być niedokładne. Nagraj tak, żeby całe ciało było w kadrze.' : '';
-    return { ex: opt.ex, side, cal, warn, F, lm, sig, vel, u, reps, score, tips, fatigue, consistency, sym, dt, n, amp };
+    return { ex: opt.ex, side, cal, warn, F, lm, sig, vel, u, reps, score, tips, fatigue, consistency, sym, d3, dt, n, amp };
   }
 
   // mediana widoczności wskazanych punktów w klatkach, gdzie wykryto sylwetkę
@@ -343,9 +380,9 @@
   }
 
   // Rozpoznanie ćwiczenia z samego ruchu
-  function detect(frames, dt, height) {
+  function detect(frames, dt, height, cmPerPx) {
     const lm = prep(frames, dt), S = SIDE[pickSide(lm)];
-    const cal = calib(lm, S, height);
+    const cal = calib(lm, S, height, cmPerPx);
     const F = lm.map(f => features(f, S, cal.cmPerPx));
     const col = k => F.map(f => f[k]);
     const rng = k => pct(col(k), 95) - pct(col(k), 5);
@@ -435,7 +472,65 @@
     };
   }
 
-  const api = { EX, EDGES, SIDE, FEAT_NAME, analyze, detect, phaseAt, demoFrames, ang, f1, f2, r0, findReps, pct };
+  // samples: [{t (s), a: [x,y,z] bez grawitacji lub null, g: [x,y,z] z grawitacją}]
+  function motion(samples) {
+    const n = samples.length;
+    if (n < 20) return { reps: [], v: [], t: [] };
+    const t = samples.map(s => s.t);
+    let gl = samples[0].g.slice();
+    const av = [], still = [];
+    for (let i = 0; i < n; i++) {
+      const s = samples[i], dt = i ? Math.max(0.001, t[i] - t[i - 1]) : 0.016, al = dt / (0.5 + dt);
+      gl = gl.map((v, q) => v + (s.g[q] - v) * al);
+      const gn = Math.hypot(...gl) || 1, a = s.a || s.g.map((v, q) => v - gl[q]);
+      av.push((a[0] * gl[0] + a[1] * gl[1] + a[2] * gl[2]) / gn);
+      still.push(Math.hypot(...a));
+    }
+    // prędkość z całkowania; dryf usuwam tam, gdzie prędkość na pewno jest zerowa:
+    // w dłuższych postojach i w punktach zwrotu ruchu (dół i góra powtórzenia)
+    const vr = [0];
+    for (let i = 1; i < n; i++) vr.push(vr[i - 1] + 0.5 * (av[i] + av[i - 1]) * (t[i] - t[i - 1]));
+    const quiet = still.map((_, i) => { if (t[i] - t[0] < 0.5) return false; for (let j = i; j >= 0 && t[i] - t[j] <= 0.5; j--) if (still[j] > 0.2) return false; return true; });
+    const fix = anc => {
+      const A = [...new Set([0, n - 1, ...anc])].sort((x, y) => x - y), out = new Array(n);
+      for (let k = 0; k < A.length - 1; k++) {
+        const a = A[k], b = A[k + 1];
+        for (let q = a; q <= b; q++) out[q] = vr[q] - (vr[a] + (vr[b] - vr[a]) * ((t[q] - t[a]) / ((t[b] - t[a]) || 1)));
+      }
+      return out;
+    };
+    const qa = []; quiet.forEach((x, i) => { if (x) qa.push(i); });
+    const short = still.map((_, i) => { if (t[i] - t[0] < 0.12) return false; for (let j = i; j >= 0 && t[i] - t[j] <= 0.12; j--) if (still[j] > 0.25) return false; return true; });
+    // pierwsze przybliżenie: filtr górnoprzepustowy
+    let v = vr.slice(); { let y = 0; for (let i = 1; i < n; i++) { const d = t[i] - t[i - 1], al = 1.5 / (1.5 + d); y = al * (y + vr[i] - vr[i - 1]); v[i] = quiet[i] ? 0 : y; } }
+    for (let it = 0; it < 4; it++) {
+      const cr = [];
+      let last = 0, pk = 0;
+      for (let i = 1; i < n; i++) {
+        pk = Math.max(pk, Math.abs(v[i]));
+        if ((v[i - 1] > 0) !== (v[i] > 0) && pk > 0.08) { cr.push(Math.abs(v[i - 1]) < Math.abs(v[i]) ? i - 1 : i); last = i; pk = 0; }
+      }
+      // krótkie postoje (np. pauza na dole), o ile prędkość i tak jest tam mała
+      const sq = []; for (let i = 0; i < n; i++) if (short[i] && Math.abs(v[i]) < 0.15) sq.push(i);
+      v = fix(qa.concat(cr, sq));
+    }
+    const reps = [];
+    let q = 0;
+    while (q < n) {
+      if (v[q] <= 0.03) { q++; continue; }
+      let e = q, d = 0, pk = 0;
+      while (e < n && v[e] > 0.03) { d += v[e] * (e ? t[e] - t[e - 1] : 0); pk = Math.max(pk, v[e]); e++; }
+      const dur = t[Math.min(n - 1, e)] - t[q];
+      if (d >= 0.12 && dur >= 0.2) reps.push({ t0: t[q], t1: t[Math.min(n - 1, e)], disp: d, mcv: d / dur, peak: pk, dur });
+      q = e;
+    }
+    reps.forEach((r, k) => { r.n = k + 1; });
+    const best = reps.length ? Math.max(...reps.map(r => r.mcv)) : 0;
+    const loss = reps.length >= 2 && best > 0 ? 1 - reps[reps.length - 1].mcv / best : null;
+    return { reps, v, t, loss };
+  }
+
+  const api = { motion, EX, EDGES, SIDE, FEAT_NAME, analyze, detect, phaseAt, demoFrames, ang, f1, f2, r0, findReps, pct };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Forma = api;
 })(this);
