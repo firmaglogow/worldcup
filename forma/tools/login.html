@@ -3,31 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Analiza techniki</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forma">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Forma</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:#0f1114;color:#f3f1eb;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
-form{width:min(100%,360px);display:grid;gap:14px}
-.logo{width:56px;height:56px;border-radius:16px;background:#ff5a2a;display:grid;place-items:center}
-h1{font-size:30px;line-height:1.1;margin:6px 0 0;font-weight:800}
-p{margin:0;color:#a2a6b0}
-label{font-weight:700}
-input[type=password]{width:100%;height:54px;padding:0 16px;font-size:18px;color:inherit;background:#191c21;border:1.5px solid #2c313a;border-radius:14px}
-.rem{display:flex;gap:10px;align-items:center;font-weight:500;color:#a2a6b0;min-height:44px}
+html,body{margin:0;min-height:100%}
+html{background:#000}
+body{min-height:100dvh;color:#fff;font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:grid;place-items:center;padding:24px;background:radial-gradient(60% 38% at 12% 0%,rgba(255,90,42,.34),transparent 70%),radial-gradient(55% 40% at 100% 30%,rgba(10,132,255,.26),transparent 70%),radial-gradient(60% 40% at 30% 100%,rgba(48,209,88,.16),transparent 70%),#000}
+form{width:min(100%,380px);display:grid;gap:14px;padding:26px 22px;border-radius:30px;background:rgba(30,30,34,.62);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:.5px solid rgba(255,255,255,.14)}
+.logo{width:60px;height:60px;border-radius:17px;background:linear-gradient(145deg,#ff7a45,#ff3d1f);display:grid;place-items:center}
+h1{font:800 32px/1.1 ui-rounded,-apple-system,system-ui,sans-serif;margin:6px 0 0;letter-spacing:-.02em}
+p{margin:0;color:rgba(235,235,245,.62)}
+label{font-weight:600}
+input[type=password]{width:100%;height:54px;padding:0 16px;font-size:18px;color:inherit;background:rgba(120,120,128,.24);border:0;border-radius:16px}
+.rem{display:flex;gap:10px;align-items:center;font-weight:500;color:rgba(235,235,245,.62);min-height:44px}
 .rem input{width:22px;height:22px;accent-color:#ff5a2a}
-button{height:58px;border:0;border-radius:16px;background:#ff5a2a;color:#fff;font-size:19px;font-weight:800;cursor:pointer}
+button{height:56px;border:0;border-radius:18px;background:#ff5a2a;color:#fff;font:700 18px ui-rounded,-apple-system,system-ui,sans-serif;cursor:pointer}
 button:disabled{opacity:.6}
-:focus-visible{outline:3px solid #8ea2ff;outline-offset:2px}
-#err{color:#ff8a66;font-weight:700;min-height:1.5em}
+:focus-visible{outline:3px solid #64a8ff;outline-offset:2px}
+#err{color:#ff8a66;font-weight:600;min-height:1.5em}
 </style>
 </head>
 <body>
 <form id="f" hidden>
   <span class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg></span>
-  <h1>Analiza techniki</h1>
-  <p>Strona prywatna. Podaj hasło, żeby wejść.</p>
+  <h1>Forma</h1>
+  <p>Analiza techniki ćwiczeń. Strona prywatna: podaj hasło, żeby wejść.</p>
   <label for="p">Hasło</label>
   <input type="password" id="p" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
   <label class="rem"><input type="checkbox" id="r" checked> Zapamiętaj na tym urządzeniu</label>

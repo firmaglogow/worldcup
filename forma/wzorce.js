@@ -252,10 +252,11 @@
   }
 
   // Makieta: grube, zaokrąglone segmenty ciała; strona dalsza ciemniejsza
-  function drawBody(ctx, lm, k, r) {
+  function drawBody(ctx, lm, k, r, sc) {
+    sc = sc || 1;
     const S = SIDE;
     const Q = j => [lm[j][0] * k, lm[j][1] * k];
-    const limb = (a, b, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w * k; ctx.beginPath(); ctx.moveTo(...Q(a)); ctx.lineTo(...Q(b)); ctx.stroke(); };
+    const limb = (a, b, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w * k * sc; ctx.beginPath(); ctx.moveTo(...Q(a)); ctx.lineTo(...Q(b)); ctx.stroke(); };
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const far = '#3a404b', near = '#5d6676';
     const sideLimbs = (s, col) => {
@@ -268,8 +269,8 @@
     limb(0, S.L.sh, 16, near);
     sideLimbs(S.L, near);
     const nose = Q(0), sh = Q(S.L.sh);
-    const hc = [nose[0] - (nose[0] - sh[0]) * 0.2, nose[1] - 6 * k];
-    ctx.fillStyle = near; ctx.beginPath(); ctx.arc(hc[0], hc[1], 34 * k, 0, 7); ctx.fill();
+    const hc = [nose[0] - (nose[0] - sh[0]) * 0.2, nose[1] - 6 * k * sc];
+    ctx.fillStyle = near; ctx.beginPath(); ctx.arc(hc[0], hc[1], 34 * k * sc, 0, 7); ctx.fill();
     arms(S.L, '#6c7587');
     ctx.restore();
   }

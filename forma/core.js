@@ -41,7 +41,7 @@
       ]
     },
     pullup: {
-      name: 'Podciąganie', view: 'Nagraj z tyłu lub z przodu.', zones: [[155,180]], feat: 'shY', dir: 1, track: 'shY', conc: true,
+      plumb: true, name: 'Podciąganie', view: 'Nagraj z tyłu lub z przodu.', zones: [[155,180]], feat: 'shY', dir: 1, track: 'shY', conc: true,
       ph: ['w górę', 'na górze', 'w dół'], key: ['sh', 'el', 'wr'], keyName: 'Kąt w łokciu', unit: ' cm', minAmp: 12, travelName: 'Ruch barków',
       checks: [
         R => ({ label: 'Pełny zwis na dole', val: r0(R.restMax('elb')) + '° w łokciu', ok: R.restMax('elb') >= 155, pen: 20, tip: 'Na dole wyprostuj ręce do pełnego zwisu.' }),
@@ -72,7 +72,7 @@
       ]
     },
     press: {
-      name: 'Wyciskanie nad głowę', view: 'Nagraj z boku.', zones: [[160,180]], feat: 'wrRel', dir: 1, track: 'wrY', conc: true,
+      plumb: true, name: 'Wyciskanie nad głowę', view: 'Nagraj z boku.', zones: [[160,180]], feat: 'wrRel', dir: 1, track: 'wrY', conc: true,
       ph: ['w górę', 'na górze', 'w dół'], key: ['sh', 'el', 'wr'], keyName: 'Kąt w łokciu', unit: ' cm', minAmp: 20, travelName: 'Ruch ciężaru',
       checks: [
         R => ({ label: 'Wyprost nad głową', val: r0(R.peakMax('elb')) + '°', ok: R.peakMax('elb') >= 160, pen: 15, tip: 'Dociśnij do pełnego wyprostu łokci nad głową.' }),
@@ -83,7 +83,7 @@
       ]
     },
     deadlift: {
-      name: 'Martwy ciąg', view: 'Nagraj z boku.', zones: [[165,180]], feat: 'hip', dir: 1, track: 'wrY', conc: true,
+      plumb: true, name: 'Martwy ciąg', view: 'Nagraj z boku.', zones: [[165,180]], feat: 'hip', dir: 1, track: 'wrY', conc: true,
       ph: ['w górę', 'na górze', 'w dół'], key: ['sh', 'hip', 'kn'], keyName: 'Kąt w biodrze', unit: '°', minAmp: 30, travelName: 'Ruch ciężaru',
       checks: [
         R => ({ label: 'Wyprost bioder', val: r0(R.peakMax('hip')) + '°', ok: R.peakMax('hip') >= 165, pen: 15, tip: 'Na górze dokończ wyprost bioder.' }),
@@ -115,7 +115,7 @@
       ]
     },
     row: {
-      name: 'Wiosłowanie', view: 'Nagraj z boku.', zones: [[0,95],[145,180]], feat: 'elb', dir: -1, track: 'wrY', conc: true,
+      plumb: true, name: 'Wiosłowanie', view: 'Nagraj z boku.', zones: [[0,95],[145,180]], feat: 'elb', dir: -1, track: 'wrY', conc: true,
       ph: ['w górę', 'na górze', 'w dół'], key: ['sh', 'el', 'wr'], keyName: 'Kąt w łokciu', unit: '°', minAmp: 30, travelName: 'Ruch ciężaru',
       checks: [
         R => ({ label: 'Zakres przyciągania', val: r0(R.min('elb')) + '°', ok: R.min('elb') <= 95, pen: 20, tip: 'Przyciągaj wyżej: łokieć za linię pleców.' }),
@@ -175,7 +175,7 @@
       sho: ang(hip, sh, P('el')), body: fromUp(P('an'), sh),
       shY: -sh[1] * c, hipY: -hip[1] * c, anY: -P('an')[1] * c, wrY: -P('wr')[1] * c, noseY: -f[0][1] * c,
       wrRel: (sh[1] - P('wr')[1]) * c,
-      shX: sh[0] * c, hipX: hip[0] * c, wrX: P('wr')[0] * c, ftX: ((P('an')[0] + P('ft')[0]) / 2) * c,
+      shX: sh[0] * c, hipX: hip[0] * c, wrX: P('wr')[0] * c, anX: P('an')[0] * c, ftX: ((P('an')[0] + P('ft')[0]) / 2) * c,
       hipMX: ((f[23][0] + f[24][0]) / 2) * c
     };
   }
@@ -251,10 +251,13 @@
       let vmax = 0;
       for (let i = cw[0]; i <= cw[1]; i++) vmax = Math.max(vmax, Math.abs(vel[i]));
       const travel = Math.max(...tr.slice(r.i0, r.i1 + 1)) - Math.min(...tr.slice(r.i0, r.i1 + 1));
+      // odchylenie toru: jak daleko w bok od linii pionu ucieka śledzony punkt
+      const tx = col({ hipY: 'hipX', shY: 'shX', wrY: 'wrX', anY: 'anX' }[ex.track]).slice(r.i0, r.i1 + 1);
+      const drift = Math.max(...tx) - Math.min(...tx);
       const kf = { kn: 'knee', hip: 'hip', el: 'elb' }[ex.key[1]];
       const kv = col(kf).slice(r.i0, r.i1 + 1);
       const angMin = Math.min(...kv), angMax = Math.max(...kv);
-      return { angMin, angMax, n: idx + 1, i0: r.i0, ip: r.ip, i1: r.i1, tA, tB, tC, tD, toPeak, pause, fromPeak, conc, ecc, vmax, travel, checks, score };
+      return { angMin, angMax, n: idx + 1, i0: r.i0, ip: r.ip, i1: r.i1, tA, tB, tC, tD, toPeak, pause, fromPeak, conc, ecc, vmax, travel, drift, checks, score };
     });
 
     const score = reps.length ? Math.round(reps.reduce((a, r) => a + r.score, 0) / reps.length) : 0;
@@ -262,9 +265,16 @@
     reps.forEach(r => r.checks.forEach(c => { if (!c.ok) { flags[c.tip] = (flags[c.tip] || 0) + c.pen; } }));
     const tips = Object.entries(flags).sort((a, b) => b[1] - a[1]).map(e => e[0]);
     const fatigue = reps.length >= 3 && reps[0].vmax > 0 ? reps[reps.length - 1].vmax / reps[0].vmax - 1 : null;
+    // powtarzalność: na ile powtórzenia są do siebie podobne zakresem i czasem trwania
+    let consistency = null;
+    if (reps.length >= 3) {
+      const cv = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return m > 0 ? Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / a.length) / m : 0; };
+      const c = (cv(reps.map(r => r.travel)) + cv(reps.map(r => r.conc + r.ecc + r.pause))) / 2;
+      consistency = Math.max(0, Math.min(100, Math.round(100 - 200 * c)));
+    }
     const keyVis = visOf(frames, ex.key.map(k => S[k]));
     const warn = keyVis < 0.5 ? 'Kluczowe stawy są słabo widoczne na nagraniu, więc wyniki mogą być niedokładne. Nagraj tak, żeby całe ciało było w kadrze.' : '';
-    return { ex: opt.ex, side, cal, warn, F, lm, sig, vel, u, reps, score, tips, fatigue, dt, n, amp };
+    return { ex: opt.ex, side, cal, warn, F, lm, sig, vel, u, reps, score, tips, fatigue, consistency, dt, n, amp };
   }
 
   // mediana widoczności wskazanych punktów w klatkach, gdzie wykryto sylwetkę
