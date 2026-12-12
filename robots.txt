@@ -1,4 +1,5 @@
 User-agent: *
+Disallow: /forma/
 Allow: /
 
 Sitemap: https://mistrzostwaswiata2026.pl/sitemap.xml

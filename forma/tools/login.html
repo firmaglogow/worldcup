@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analiza techniki</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#0f1114;color:#f3f1eb;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+form{width:min(100%,360px);display:grid;gap:14px}
+.logo{width:56px;height:56px;border-radius:16px;background:#ff5a2a;display:grid;place-items:center}
+h1{font-size:30px;line-height:1.1;margin:6px 0 0;font-weight:800}
+p{margin:0;color:#a2a6b0}
+label{font-weight:700}
+input[type=password]{width:100%;height:54px;padding:0 16px;font-size:18px;color:inherit;background:#191c21;border:1.5px solid #2c313a;border-radius:14px}
+.rem{display:flex;gap:10px;align-items:center;font-weight:500;color:#a2a6b0;min-height:44px}
+.rem input{width:22px;height:22px;accent-color:#ff5a2a}
+button{height:58px;border:0;border-radius:16px;background:#ff5a2a;color:#fff;font-size:19px;font-weight:800;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #8ea2ff;outline-offset:2px}
+#err{color:#ff8a66;font-weight:700;min-height:1.5em}
+</style>
+</head>
+<body>
+<form id="f" hidden>
+  <span class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg></span>
+  <h1>Analiza techniki</h1>
+  <p>Strona prywatna. Podaj hasło, żeby wejść.</p>
+  <label for="p">Hasło</label>
+  <input type="password" id="p" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <label class="rem"><input type="checkbox" id="r" checked> Zapamiętaj na tym urządzeniu</label>
+  <button id="b">Wejdź</button>
+  <p id="err" role="alert"></p>
+</form>
+<script>
+(async () => {
+  const D = { salt: '__SALT__', iv: '__IV__', iter: __ITER__, data: '__DATA__' };
+  const $ = id => document.getElementById(id), f = $('f'), err = $('err');
+  const un = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+  const b64 = u => btoa(String.fromCharCode(...u));
+  if (location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)) { location.replace('https:' + location.href.slice(5)); return; }
+  if (!window.crypto || !crypto.subtle) { f.hidden = false; err.textContent = 'Ta przeglądarka nie obsługuje szyfrowania. Otwórz stronę w Safari lub Chrome.'; return; }
+  const open = async raw => {
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(D.iv) }, key, un(D.data)));
+    document.open(); document.write(html); document.close();
+  };
+  const derive = async pass => {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: un(D.salt), iterations: D.iter, hash: 'SHA-256' }, base, 256));
+  };
+  let saved = null; try { saved = localStorage.getItem('forma.key'); } catch (e) {}
+  if (saved) { try { await open(un(saved)); return; } catch (e) { try { localStorage.removeItem('forma.key'); } catch (e2) {} } }
+  f.hidden = false; $('p').focus();
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); err.textContent = ''; $('b').disabled = true; $('b').textContent = 'Sprawdzam…';
+    try {
+      const raw = await derive($('p').value.trim());
+      const keep = $('r').checked;
+      if (keep) { try { localStorage.setItem('forma.key', b64(raw)); } catch (e2) {} }
+      try { await open(raw); } catch (e3) { try { localStorage.removeItem('forma.key'); } catch (e2) {} throw e3; }
+    } catch (e4) { err.textContent = 'Złe hasło. Spróbuj jeszcze raz.'; $('b').disabled = false; $('b').textContent = 'Wejdź'; $('p').select(); }
+  });
+})();
+</script>
+</body>
+</html>
