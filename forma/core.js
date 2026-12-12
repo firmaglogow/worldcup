@@ -103,6 +103,17 @@
         tempo(1.2, 'Opuszczaj wolniej: około 2 s.')
       ]
     },
+    hipthrust: {
+      name: 'Hip thrust', view: 'Nagraj z boku, ławka i stopy w kadrze.', zones: [[170,180]], feat: 'hip', dir: 1, track: 'hipY', conc: true,
+      ph: ['w górę', 'na górze', 'w dół'], key: ['sh', 'hip', 'kn'], keyName: 'Kąt w biodrze', unit: '°', minAmp: 30, travelName: 'Ruch bioder',
+      checks: [
+        R => ({ label: 'Pełny wyprost bioder', val: r0(R.peakMax('hip')) + '°', ok: R.peakMax('hip') >= 168, pen: 20, tip: 'Na górze dociśnij biodra do końca: barki, biodra i kolana w jednej linii.' }),
+        R => { const k = R.at('knee', R.ip); return { label: 'Kolano około 90° na górze', val: r0(k) + '°', ok: k >= 75 && k <= 110, pen: 10, tip: k < 75 ? 'Odsuń stopy dalej: na górze piszczele mają stać pionowo.' : 'Przysuń stopy bliżej pośladków: na górze piszczele mają stać pionowo.' }; },
+        R => ({ label: 'Zatrzymanie na górze', val: f1(R.pause) + ' s', ok: R.pause >= 0.4, pen: 10, tip: 'Zatrzymaj biodra na górze na sekundę i mocno ściśnij pośladki.' }),
+        R => ({ label: 'Barki w miejscu na ławce', val: f1(R.range('shX')) + ' cm', ok: R.range('shX') <= 10, pen: 10, tip: 'Barki mają leżeć w jednym miejscu na ławce: nie zsuwaj się po niej.' }),
+        tempo(1.0, 'Opuszczaj biodra wolniej: około 2 s.')
+      ]
+    },
     row: {
       name: 'Wiosłowanie', view: 'Nagraj z boku.', zones: [[0,95],[145,180]], feat: 'elb', dir: -1, track: 'wrY', conc: true,
       ph: ['w górę', 'na górze', 'w dół'], key: ['sh', 'el', 'wr'], keyName: 'Kąt w łokciu', unit: '°', minAmp: 30, travelName: 'Ruch ciężaru',
@@ -273,10 +284,11 @@
     const handsUp = F.filter(f => f.wrY > f.noseY).length / F.length;
     const legVis = visOf(frames, [S.kn, S.an]);
     const legs = legVis >= 0.6;
-    if (legs && body > 55 && r.elb >= 25) return { ex: 'pushup', why: 'ciało w poziomie, pracują łokcie' };
+    if (legs && body > 55 && r.elb >= 25 && r.shY >= 8) return { ex: 'pushup', why: 'ciało w poziomie, pracują łokcie' };
     if (handsUp > 0.5 && r.shY >= 10 && r.wrY < r.shY * 0.6) return { ex: 'pullup', why: 'dłonie nad głową w miejscu, ruszają się barki' };
     if (r.wrRel >= 25 && pct(col('wrRel'), 95) > 15 && r.knee < 35) return { ex: 'press', why: 'dłonie wędrują od barków nad głowę' };
     if (legs && r.knee >= 40 && rng('hipY') < 8 && r.hip < 30) return { ex: 'legext', why: 'biodra w miejscu, pracują same kolana' };
+    if (legs && r.hip >= 35 && r.shY < 12 && rng('hipY') >= 12 && body > 50) return { ex: 'hipthrust', why: 'barki oparte w miejscu, unoszą się biodra' };
     if (legs && r.knee >= 45 && r.knee >= 0.75 * r.hip) return { ex: 'squat', why: 'mocno zginają się kolana i biodra' };
     if (legs && r.hip >= 35) return { ex: 'deadlift', why: 'zgięcie głównie w biodrach' };
     if (r.elb >= 40) return lean > 30 ? { ex: 'row', why: 'tułów pochylony, pracuje łokieć' } : { ex: 'curl', why: 'tułów prosto, pracuje łokieć' };

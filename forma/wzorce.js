@@ -28,7 +28,7 @@
   const ease = x => 0.5 - 0.5 * Math.cos(Math.PI * x);
 
   // Stopa ustawiona na podłodze: pięta za kostką, palce przed nią
-  const footOn = an => ({ he: [an[0] - 14, FLOOR - 6], ft: [an[0] + L.foot, FLOOR - 4] });
+  const footOn = (an, fl) => ({ he: [an[0] - 14, fl - 6], ft: [an[0] + L.foot, fl - 4] });
   const headOf = (sh, lean, fwd = 0.32) => { const up = dir(lean); return [sh[0] + up[0] * L.n + L.n * fwd * Math.cos(lean * rad), sh[1] + up[1] * L.n + L.n * fwd * Math.sin(lean * rad)]; };
 
   // Każdy wzorzec: pose(p) dla p od 0 (start) do 1 (drugi koniec ruchu) → stawy + sprzęt
@@ -131,6 +131,24 @@
         };
       }
     },
+    hipthrust: {
+      W: 640, H: 900, dy: -300,
+      tempo: { first: 1.2, hold: 0.5, second: 2.6, rest: 0.6 },
+      cues: ['Dolna część łopatek na krawędzi ławki, sztanga na biodrach.', 'Stopy na szerokość bioder, na górze piszczele pionowo.', 'Wypchnij biodra piętami do pełnej linii barki–biodra–kolana.', 'Na górze ściśnij pośladki na sekundę, broda lekko przy klatce.'],
+      pose(p) {
+        const sh = [150, FLOOR - 183];
+        const an = [sh[0] + L.b + L.t, FLOOR - 26];
+        const a = mix(44, 0, ease(p)) * rad;
+        const hip = [sh[0] + L.b * Math.cos(a), sh[1] + L.b * Math.sin(a)];
+        const kn = ik(hip, an, L.t, L.s, -1);
+        const bar = [hip[0] + 4, hip[1] - 40];
+        const wr = [bar[0] - 8, bar[1] + 4];
+        const el = ik(sh, wr, L.u, L.f, -1);
+        const tv = [(sh[0] - hip[0]) / L.b, (sh[1] - hip[1]) / L.b];
+        const nose = [sh[0] + tv[0] * L.n * 0.75 + 4, sh[1] + tv[1] * L.n * 0.75 - L.n * 0.55];
+        return { an, kn, hip, sh, el, wr, nose, eq: [{ t: 'bench', a: [40, sh[1] + 24], b: [sh[0] + 6, 0] }, { t: 'bar', a: bar, r: 46 }] };
+      }
+    },
     row: {
       tempo: { first: 1.2, hold: 0.4, second: 2.8, rest: 0.6 },
       cues: ['Pochyl tułów około 45°, plecy proste, kolana lekko ugięte.', 'Ciągnij łokieć do tyłu, sztanga do dolnych żeber.', 'Tułów stoi w miejscu, bez szarpania.', 'Opuszczaj 2 s do pełnego wyprostu ręki.'],
@@ -169,7 +187,7 @@
         j.eq = (j.eq || []).map(e => { const o = Object.assign({}, e); for (const kk in o) if (Array.isArray(o[kk])) o[kk] = mv(o[kk]); return o; });
       }
       (j.eq || []).forEach(e => { e.floor = FLOOR + dy; });
-      const ft = j.ft ? { he: j.he, ft: j.ft } : footOn(j.an);
+      const ft = j.ft ? { he: j.he, ft: j.ft } : footOn(j.an, FLOOR + dy);
       const pts = new Array(33).fill(null).map(() => [j.nose[0], j.nose[1], 0.9]);
       const set = (k, q, v) => { pts[k] = [q[0] + rnd() * 0.6, q[1] + rnd() * 0.6, v]; };
       for (let k = 0; k < 11; k++) set(k, [j.nose[0] - 6 + (k % 3) * 4, j.nose[1] - 4 + (k % 2) * 6], 0.9);
@@ -191,7 +209,12 @@
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     items.forEach(e => {
-      if (e.t === 'block' && e.a) {
+      if (e.t === 'bench') {
+        ctx.fillStyle = 'rgba(70,76,88,.95)';
+        ctx.fillRect(e.a[0] * k, e.a[1] * k, (e.b[0] - e.a[0]) * k, 22 * k);
+        ctx.fillStyle = 'rgba(52,57,66,.95)';
+        ctx.fillRect((e.a[0] + 14) * k, (e.a[1] + 22) * k, (e.b[0] - e.a[0] - 28) * k, (e.floor - e.a[1] - 22) * k);
+      } else if (e.t === 'block' && e.a) {
         ctx.fillStyle = 'rgba(52,57,66,.95)';
         ctx.fillRect((e.a[0] - 70) * k, e.a[1] * k, 140 * k, (e.floor - e.a[1]) * k);
       } else if (e.t === 'bar') {
