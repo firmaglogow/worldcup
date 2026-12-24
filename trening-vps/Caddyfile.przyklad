@@ -1,0 +1,16 @@
+# Przykład — dopasuj adres, ścieżkę i gniazdo PHP-FPM do serwera.
+# PHP obsługuje tylko /, /index.php i /api.php. Samo "php_fastcgi" bez tego ograniczenia
+# kieruje każdą nieistniejącą ścieżkę na index.php (200 zamiast 404).
+trening.example.sslip.io {
+	root * /srv/projekty/trening/public
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow, noarchive"
+
+	@php path / /index.php /api.php
+	handle @php {
+		php_fastcgi unix//run/php/php8.3-fpm.sock
+	}
+	handle {
+		file_server
+	}
+}
